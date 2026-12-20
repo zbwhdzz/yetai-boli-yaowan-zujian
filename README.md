@@ -235,8 +235,8 @@ container.addView(pill)
 
 - **web-and-payload**（Ubuntu）：重新运行 `build_core.py` + `make_wrappers.py` 并检查 `dist/` 无差异；安装 Playwright Chromium 后运行 `tests/` 全部测试（含 `test_embed.js` 对四端内嵌负载逐字节校验与体积断言）。
 - **windows-build**（Ubuntu）：`dotnet build` 编译 WinForms 最小示例（`EnableWindowsTargeting=true`，只编译不运行）。
-- **macos-build**（macOS 14）：`swift build` 编译 AppKit 示例。
-- **ios-build**（macOS 14）：用 XcodeGen 生成工程并 `xcodebuild` 针对 iOS Simulator 编译。
+- **macos-build**（macOS 13）：`swift build` 编译 AppKit 示例。
+- **ios-build**（macOS 13）：用 XcodeGen 生成工程并 `xcodebuild` 针对 iOS Simulator 编译。
 - **android-build**（Ubuntu）：JDK 17 + Gradle 8.7 执行 `gradle -p examples/android assembleDebug`。
 
 说明：本仓库作者环境是 Linux 云主机，本地没有 .NET / Xcode / Android SDK，上述四个原生编译步骤由 GitHub Actions 的对应 runner 完成；请不要把本地 Playwright 通过当作已在本机交叉编译过原生壳。
