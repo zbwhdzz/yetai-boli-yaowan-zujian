@@ -4,6 +4,12 @@
 
 还原自 Android 项目 **SysTrace-GlassUI / LiquidGlassDock.java** 的液态玻璃效果：选中双层小药丸、长按 360ms 张开的圆角胶囊折射镜头、镜内多分类同时变蓝、胶囊与镜头之间的液态粘连（gooey）、高光与流动光带。四个平台跑的是**同一份 HTML/CSS/JS 核心、同一份内嵌字体、同一套动画时长**，原生层不重复实现任何绘制逻辑。
 
+## 海报
+
+<img src="docs/poster-3x4.png" alt="LiquidGlassPill 3:4 发布海报" width="460">
+
+<img src="docs/poster-16x9.png" alt="LiquidGlassPill 16:9 开源封面" width="880">
+
 ![LiquidGlassPill 预览](docs/preview.png)
 
 长按约 0.36 秒后出现原版胶囊折射镜头，镜内覆盖的分类会同时高亮：
@@ -236,7 +242,7 @@ bash scripts/build_all.sh
 ```text
 LiquidGlassPill/
 ├── dist/                        # 构建产物：四端单文件组件 + Web 预览（已提交，可直接使用）
-├── docs/                        # 预览截图
+├── docs/                        # 海报、预览截图
 ├── scripts/
 │   ├── build_core.py            # 核心 CSS/JS/字体 → 单文件 Web 核心
 │   ├── make_wrappers.py         # 核心 base64 → 四个原生单文件壳
