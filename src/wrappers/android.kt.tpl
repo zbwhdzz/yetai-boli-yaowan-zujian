@@ -78,7 +78,9 @@ class LiquidGlassPillView @JvmOverloads constructor(
         clipToPadding = false
         minimumHeight = dp(PILL_HEIGHT_DP)
 
-        webView = WebView(context).apply {
+        val wv = WebView(context)
+        webView = wv
+        wv.apply {
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
             setBackgroundColor(Color.TRANSPARENT)
             overScrollMode = OVER_SCROLL_NEVER
@@ -113,7 +115,7 @@ class LiquidGlassPillView @JvmOverloads constructor(
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     pageReady = true
-                    webView.evaluateJavascript("window.lgpSetEmbedMode && window.lgpSetEmbedMode();", null)
+                    wv.evaluateJavascript("window.lgpSetEmbedMode && window.lgpSetEmbedMode();", null)
                     pushItems()
                     pushTheme()
                 }
