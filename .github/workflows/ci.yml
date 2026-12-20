@@ -1,0 +1,89 @@
+name: build-check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web-and-payload:
+    name: Web core + payload + Playwright
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rebuild and verify dist is deterministic
+        run: |
+          python3 scripts/build_core.py
+          python3 scripts/make_wrappers.py
+          git diff --exit-code -- dist/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install test dependencies
+        working-directory: tests
+        run: npm ci
+      - name: Install Chromium
+        working-directory: tests
+        run: npx playwright install --with-deps chromium
+      - name: Run tests
+        working-directory: tests
+        run: npm test
+
+  windows-build:
+    name: Windows wrapper (dotnet build, Linux cross-target)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build minimal WinForms example
+        run: dotnet build examples/windows/LiquidGlassPill.Demo.csproj -p:EnableWindowsTargeting=true --nologo
+
+  macos-build:
+    name: macOS wrapper + demo (swift build)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build minimal AppKit example
+        run: swift build --package-path examples/macos
+
+  ios-build:
+    name: iOS wrapper + demo (xcodebuild, simulator)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Generate Xcode project and build for iOS Simulator
+        working-directory: examples/ios
+        run: |
+          xcodegen generate --spec project.yml
+          xcodebuild \
+            -project LiquidGlassPillIOSDemo.xcodeproj \
+            -scheme LiquidGlassPillIOSDemo \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+  android-build:
+    name: Android wrapper + demo (gradle assembleDebug)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build minimal Android example
+        run: gradle -p examples/android assembleDebug --no-daemon
