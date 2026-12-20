@@ -316,6 +316,8 @@ bash scripts/build_all.sh
 ```text
 LiquidGlassPill/
 ├── .github/workflows/ci.yml     # 五端构建/测试矩阵
+├── .gitattributes               # GitHub Linguist 语言归属（排除对照用原版 Java，修正 .tpl 识别）
+├── README.en.md                 # 完整英文文档
 ├── dist/                        # 构建产物：四端单文件组件 + Web 预览（已提交，可直接使用）
 ├── docs/                        # 海报、预览截图
 ├── examples/                    # Windows / macOS / iOS / Android 最小示例工程
