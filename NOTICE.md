@@ -3,7 +3,8 @@
 LiquidGlassPill is an original work by **zbwhdzz**.
 
 - The rendering core is extracted and ported from the author's own Android project
-  **SysTrace-GlassUI** (`com.systrace.glass.LiquidGlassDock.java`). The original
+  **[SysTrace](https://github.com/zbwhdzz/SysTrace)** / **SysTrace-GlassUI**
+  (`com.systrace.glass.LiquidGlassDock.java`). The original
   Java reference file is kept at `src/reference/SysTrace-GlassUI/LiquidGlassDock.java`
   for side-by-side comparison.
 - Font assets are subsets of **Noto Sans CJK SC Medium**, licensed under the

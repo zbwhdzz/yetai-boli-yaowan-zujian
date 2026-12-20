@@ -4,9 +4,13 @@
 
 **English** | [简体中文](README.md)
 
-**LiquidGlassPill** is a cross-platform **Liquid Glass pill / capsule segmented control** (pill tab bar) for Windows, macOS, iOS, Android and the Web. It is ported pixel-by-pixel from the author's own Android project **SysTrace-GlassUI / LiquidGlassDock.java**, with one shared HTML/CSS/JS Canvas rendering core wrapped by four single-file native shells.
+**LiquidGlassPill** is a cross-platform **Liquid Glass pill / capsule segmented control** (pill tab bar) for Windows, macOS, iOS, Android and the Web. It is ported pixel-by-pixel from the author's own Android project **[SysTrace](https://github.com/zbwhdzz/SysTrace)** (`SysTrace-GlassUI / LiquidGlassDock.java`), with one shared HTML/CSS/JS Canvas rendering core wrapped by four single-file native shells.
 
 > Naming: **Liquid Glass** refers to the refractive glass material (edge refraction, gooey metaball adhesion, flowing highlights), while **pill / capsule** refers to the control's capsule shape. Together: a Liquid Glass style capsule/pill segmented control. Related search terms: `Liquid Glass Capsule`, `Liquid Glass Pill`, `segmented control`, `pill tab bar`, `glassmorphism`, `跨平台液态玻璃胶囊/药丸组件`.
+
+## Related project: SysTrace
+
+This component originates from **[zbwhdzz/SysTrace](https://github.com/zbwhdzz/SysTrace)** — an Android system-activity audit console (read-only Magisk / KernelSU / APatch collector + LSPosed hook + Liquid Glass app). Visit the host repository to see the native Android implementation in context and download the app.
 
 ## Features
 
@@ -92,4 +96,4 @@ The GitHub Actions workflow builds and tests the Web core, the Windows example (
 
 [MIT](LICENSE) © 2026 [zbwhdzz](https://github.com/zbwhdzz)
 
-Original source and reference: **SysTrace-GlassUI / LiquidGlassDock.java** by the same author. Embedded font subset: Noto Sans CJK SC Medium under SIL OFL 1.1 (`src/fonts/OFL.txt`).
+Original source and reference: **[SysTrace](https://github.com/zbwhdzz/SysTrace) / SysTrace-GlassUI / LiquidGlassDock.java** by the same author. Embedded font subset: Noto Sans CJK SC Medium under SIL OFL 1.1 (`src/fonts/OFL.txt`).

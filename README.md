@@ -6,13 +6,17 @@
 
 一套“**同一渲染核心 + 四端原生单文件壳**”的跨平台**液态玻璃胶囊 / 药丸形分段控件**（Liquid Glass pill / capsule segmented control），支持 Windows、macOS、Android、iOS 与纯浏览器预览。
 
-还原自 Android 项目 **SysTrace-GlassUI / LiquidGlassDock.java** 的液态玻璃效果：选中双层小药丸、长按 360ms 张开的圆角胶囊折射镜头、镜内多分类同时变蓝、胶囊与镜头之间的液态粘连（gooey）、高光与流动光带。四个平台跑的是**同一份 HTML/CSS/JS 核心、同一份内嵌字体、同一套动画时长**，原生层不重复实现任何绘制逻辑。
+还原自 Android 项目 **[SysTrace](https://github.com/zbwhdzz/SysTrace)**（`com.systrace.hook`）的液态玻璃分类胶囊（`LiquidGlassDock.java`）效果：选中双层小药丸、长按 360ms 张开的圆角胶囊折射镜头、镜内多分类同时变蓝、胶囊与镜头之间的液态粘连（gooey）、高光与流动光带。四个平台跑的是**同一份 HTML/CSS/JS 核心、同一份内嵌字体、同一套动画时长**，原生层不重复实现任何绘制逻辑。
 
 > 关于命名：“液态玻璃 / Liquid Glass”描述的是折射、粘连、高光这套材质效果；“药丸 / 胶囊 / pill / capsule”描述的是控件外形——两者结合才是完整定位：**液态玻璃风格的胶囊 / 药丸分段控件**，也可搜索 `Liquid Glass Capsule`、`Liquid Glass Pill`、`segmented control`、`pill tab bar`。
 
 ## English overview
 
 **LiquidGlassPill** is a cross-platform **Liquid Glass pill / capsule segmented control** for Windows (C# WinForms + WebView2), macOS (AppKit + WKWebView), iOS (UIKit + WKWebView), Android (Kotlin WebView) and plain Web. It features a long-press refractive glass lens, gooey metaball adhesion, light/dark/auto themes, keyboard accessibility, and one shared Canvas rendering core. Read the full English documentation in [README.en.md](README.en.md).
+
+## 相关项目：SysTrace 系统活动审计
+
+本组件源自 **[zbwhdzz/SysTrace](https://github.com/zbwhdzz/SysTrace)** —— Android 全系统活动审计台（Magisk / KernelSU / APatch 只读采集 + LSPosed Hook + 液态玻璃审计台）。想查看这套液态玻璃胶囊在原 App 里的实际形态、原生 Android 实现（`LiquidGlassDock.java` 及完整 UI 组件）与安装包，请访问宿主项目。
 
 ## 海报
 
@@ -269,7 +273,7 @@ src/fonts/NotoSansCJKsc-...woff2 ┘                                │
 - **主题系统**：CSS 变量挂在 `.ld-stage`（light）与 `.ld-stage[data-theme="dark"]`（dark）上，JS 的 `_LD_THEMES` 提供同一套调色板与 film LUT；`auto` 通过 `matchMedia('(prefers-color-scheme: dark)')` 监听系统变化。light 配色逐值保持原版不变。
 - **字体锁定**：默认内嵌 Noto Sans CJK SC Medium 的 Lite 子集（由 `scripts/subset_font.py` 生成），使各平台默认标签的测量、胶囊宽度完全一致。
 - **原生壳**：只做三件事——创建系统 WebView、注入内嵌 HTML、通过桥接转发 `setItems` / `setSelected` / `setTheme` / `pick`。没有第二套绘制代码。
-- **对照原版**：`src/reference/SysTrace-GlassUI/LiquidGlassDock.java` 是作者原 Android 源码，放在仓库里方便逐段核对。
+- **对照原版**：`src/reference/SysTrace-GlassUI/LiquidGlassDock.java` 是作者原 Android 源码（宿主项目：[SysTrace](https://github.com/zbwhdzz/SysTrace)），放在仓库里方便逐段核对。
 
 ## 自定义与重新构建
 
@@ -362,4 +366,4 @@ npm test                          # test_embed.js + test_core.js + test_bridge.j
 
 [MIT](LICENSE) © 2026 [zbwhdzz](https://github.com/zbwhdzz)
 
-本项目及其衍生来源 [SysTrace-GlassUI](src/reference/SysTrace-GlassUI/LiquidGlassDock.java) 均为作者原创作品。内嵌字体 Noto Sans CJK SC Medium 子集遵循 [SIL OFL 1.1](src/fonts/OFL.txt)。
+本项目及其衍生来源 [SysTrace](https://github.com/zbwhdzz/SysTrace)（`LiquidGlassDock.java` 参考：[src/reference/SysTrace-GlassUI/LiquidGlassDock.java](src/reference/SysTrace-GlassUI/LiquidGlassDock.java)）均为作者原创作品。内嵌字体 Noto Sans CJK SC Medium 子集遵循 [SIL OFL 1.1](src/fonts/OFL.txt)。
