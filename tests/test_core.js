@@ -119,6 +119,136 @@ const exe = process.env.CHROMIUM_PATH || (fs.existsSync('/usr/local/bin/chromium
   assert.strictEqual(emb.stage.y, 0);
   await p2.screenshot({ path: path.join(ART, 'core_embed.png') });
 
+  // Accessibility: tablist/tab roles, aria-selected, roving tabindex.
+  const aria = await page.evaluate(() => ({
+    role: document.querySelector('.ld-stage').getAttribute('role'),
+    label: document.querySelector('.ld-stage').getAttribute('aria-label'),
+    tabs: [...document.querySelectorAll('.ld-label')].map(e => ({
+      role: e.getAttribute('role'), sel: e.getAttribute('aria-selected'), ti: e.tabIndex
+    }))
+  }));
+  assert.strictEqual(aria.role, 'tablist');
+  assert.ok(aria.label && aria.label.length > 0, 'tablist should have aria-label');
+  assert.deepStrictEqual(aria.tabs.map(t => t.role), ['tab', 'tab', 'tab', 'tab', 'tab']);
+  // Preset2 setSelected('err') 选中第 3 项（index 2）
+  assert.deepStrictEqual(aria.tabs.map(t => t.sel), ['false', 'false', 'true', 'false', 'false']);
+  assert.deepStrictEqual(aria.tabs.map(t => t.ti), [-1, -1, 0, -1, -1]);
+
+  // Keyboard: focus selected tab then Home / ArrowRight / End / ArrowLeft move focus & selection.
+  await page.evaluate(() => document.querySelectorAll('.ld-label')[4].focus());
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(200);
+  let kb = await page.evaluate(() => ({
+    selected: lgpGetSelected(),
+    focused: document.activeElement && document.activeElement.textContent,
+    ariaSel: [...document.querySelectorAll('.ld-label')].map(e => e.getAttribute('aria-selected'))
+  }));
+  assert.strictEqual(kb.selected, 'all');
+  assert.strictEqual(kb.focused, '全部');
+  assert.deepStrictEqual(kb.ariaSel, ['true', 'false', 'false', 'false', 'false']);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  kb = await page.evaluate(() => ({ selected: lgpGetSelected(), focused: document.activeElement && document.activeElement.textContent }));
+  assert.strictEqual(kb.selected, 'high');
+  assert.strictEqual(kb.focused, '高危');
+  await page.keyboard.press('End');
+  await page.waitForTimeout(200);
+  kb = await page.evaluate(() => ({ selected: lgpGetSelected(), focused: document.activeElement && document.activeElement.textContent }));
+  assert.strictEqual(kb.selected, 'proc');
+  assert.strictEqual(kb.focused, '进程');
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(200);
+  kb = await page.evaluate(() => ({ selected: lgpGetSelected(), focused: document.activeElement && document.activeElement.textContent }));
+  assert.strictEqual(kb.selected, 'evt');
+  assert.strictEqual(kb.focused, '活动');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(100);
+  assert.strictEqual(await page.evaluate(() => lgpGetSelected()), 'evt');
+
+  // Theme: light -> dark changes styles + palette; auto follows prefers-color-scheme live.
+  const theme = await page.evaluate(() => {
+    const read = () => {
+      const st = document.querySelector('.ld-stage');
+      return {
+        mode: lgpGetTheme(),
+        resolved: lgpInstance.dock.theme,
+        dataTheme: st.dataset.theme,
+        dataMode: st.dataset.themeMode,
+        htmlTheme: document.documentElement.dataset.lgpTheme,
+        tone: getComputedStyle(st).getPropertyValue('--ld-backdrop-bg').trim(),
+        backdrop: getComputedStyle(st.querySelector('.ld-backdrop')).backgroundImage
+      };
+    };
+    const light = read();
+    lgpSetTheme('dark');
+    const dark = read();
+    lgpSetTheme('auto');
+    const auto = read();
+    lgpSetTheme('light');
+    const back = read();
+    return { light, dark, auto, back };
+  });
+  assert.strictEqual(theme.light.resolved, 'light');
+  assert.strictEqual(theme.dark.mode, 'dark');
+  assert.strictEqual(theme.dark.resolved, 'dark');
+  assert.strictEqual(theme.dark.dataTheme, 'dark');
+  assert.strictEqual(theme.dark.htmlTheme, 'dark');
+  assert.notStrictEqual(theme.dark.tone, theme.light.tone, 'dark theme variables should differ from light');
+  assert.notStrictEqual(theme.dark.backdrop, theme.light.backdrop, 'dark backdrop gradient should differ from light');
+  assert.strictEqual(theme.auto.mode, 'auto');
+  assert.strictEqual(theme.auto.dataMode, 'auto');
+  assert.strictEqual(theme.back.dataTheme, 'light');
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.evaluate(() => lgpSetTheme('auto'));
+  await page.waitForTimeout(150);
+  assert.strictEqual(await page.evaluate(() => lgpInstance.dock.theme), 'dark', 'auto should resolve dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForTimeout(150);
+  assert.strictEqual(await page.evaluate(() => lgpInstance.dock.theme), 'light', 'auto should react to media change');
+  await page.screenshot({ path: path.join(ART, 'core_theme_light.png') });
+
+  // Options API: ariaLabel / theme / renderScale and onPick(code, label) shape.
+  const composed = await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.style.position = 'fixed'; host.style.left = '-9999px'; host.style.top = '0';
+    document.body.appendChild(host);
+    const calls = [];
+    const p = new LiquidGlassPill(host, {
+      items: [{ code: 'a', label: '甲' }, { code: 'b', label: '乙' }],
+      selected: 'a',
+      theme: 'dark',
+      ariaLabel: '我的筛选',
+      renderScale: 1,
+      onPick: (code, label) => calls.push([code, label])
+    });
+    const stage = host.querySelector('.ld-stage');
+    const cv = host.querySelector('.ld-canvas');
+    const info = {
+      ariaLabel: stage.getAttribute('aria-label'),
+      dataTheme: stage.dataset.theme,
+      dataMode: stage.dataset.themeMode,
+      stageW: Math.round(stage.getBoundingClientRect().width),
+      canvasW: cv.width,
+      getTheme: p.getTheme()
+    };
+    p.dock.onPick('b', p.items[1]);
+    info.calls = calls.slice();
+    info.selected = p.getSelected();
+    p.setTheme('light');
+    info.afterSet = { theme: p.getTheme(), dataTheme: stage.dataset.theme };
+    p.destroy(); host.remove();
+    return info;
+  });
+  assert.strictEqual(composed.ariaLabel, '我的筛选');
+  assert.strictEqual(composed.dataTheme, 'dark');
+  assert.strictEqual(composed.dataMode, 'dark');
+  assert.strictEqual(composed.getTheme, 'dark');
+  assert.strictEqual(composed.canvasW, composed.stageW, 'renderScale:1 should render canvas at 1x logical size');
+  assert.deepStrictEqual(composed.calls, [['b', '乙']], 'onPick should receive (code, label)');
+  assert.strictEqual(composed.selected, 'b');
+  assert.deepStrictEqual(composed.afterSet, { theme: 'light', dataTheme: 'light' });
+
   assert.deepStrictEqual(errors, [], 'page errors: ' + JSON.stringify(errors));
   console.log('PASS test_core.js');
   await browser.close();

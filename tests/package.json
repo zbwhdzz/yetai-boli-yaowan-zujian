@@ -3,7 +3,7 @@
   "private": true,
   "description": "Playwright smoke tests for LiquidGlassPill rendering core",
   "scripts": {
-    "test": "node test_core.js && node test_bridge.js"
+    "test": "node test_embed.js && node test_core.js && node test_bridge.js"
   },
   "devDependencies": {
     "playwright": "^1.49.0"

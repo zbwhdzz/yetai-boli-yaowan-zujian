@@ -5,3 +5,10 @@ Thumbs.db
 node_modules/
 tests/artifacts/
 build/
+examples/windows/bin/
+examples/windows/obj/
+examples/macos/.build/
+examples/ios/*.xcodeproj/
+examples/ios/DerivedData/
+examples/android/.gradle/
+examples/android/**/build/

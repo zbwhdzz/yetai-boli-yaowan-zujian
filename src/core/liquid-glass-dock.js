@@ -4,22 +4,15 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const _LD_FRAC = 1 / 255;
-const _LD_ACCENT = [11 * _LD_FRAC, 87 * _LD_FRAC, 208 * _LD_FRAC];
-const _LD_SECONDARY = [139 * _LD_FRAC, 92 * _LD_FRAC, 246 * _LD_FRAC];
-const _LD_FILM_STOPS = [
-  [0.00, 255, 255, 255, 166 / 255],
-  [0.34, 255, 255, 255, 128 / 255],
-  [0.72, 247, 250, 255, 110 / 255],
-  [1.00, 237, 244, 255, 112 / 255]
-];
-const _LD_FILM_LUT = (() => {
+
+function _ldBuildFilmLut(stops) {
   const lut = new Float32Array(512 * 4);
   for (let i = 0; i < 512; i++) {
     const t = i / 511;
-    let a = _LD_FILM_STOPS[0], b = _LD_FILM_STOPS[1];
-    if (t >= _LD_FILM_STOPS[3][0]) { a = b = _LD_FILM_STOPS[3]; }
-    else if (t >= _LD_FILM_STOPS[2][0]) { a = _LD_FILM_STOPS[2]; b = _LD_FILM_STOPS[3]; }
-    else if (t >= _LD_FILM_STOPS[1][0]) { a = _LD_FILM_STOPS[1]; b = _LD_FILM_STOPS[2]; }
+    let a = stops[0], b = stops[1];
+    if (t >= stops[3][0]) { a = b = stops[3]; }
+    else if (t >= stops[2][0]) { a = stops[2]; b = stops[3]; }
+    else if (t >= stops[1][0]) { a = stops[1]; b = stops[2]; }
     const k = b[0] === a[0] ? 0 : (t - a[0]) / (b[0] - a[0]);
     lut[i * 4] = (a[1] + (b[1] - a[1]) * k) / 255;
     lut[i * 4 + 1] = (a[2] + (b[2] - a[2]) * k) / 255;
@@ -27,7 +20,75 @@ const _LD_FILM_LUT = (() => {
     lut[i * 4 + 3] = a[4] + (b[4] - a[4]) * k;
   }
   return lut;
-})();
+}
+
+const _LD_LIGHT_FILM_STOPS = [
+  [0.00, 255, 255, 255, 166 / 255],
+  [0.34, 255, 255, 255, 128 / 255],
+  [0.72, 247, 250, 255, 110 / 255],
+  [1.00, 237, 244, 255, 112 / 255]
+];
+const _LD_DARK_FILM_STOPS = [
+  [0.00, 65, 88, 128, 0.44],
+  [0.34, 58, 78, 116, 0.34],
+  [0.72, 36, 52, 82, 0.28],
+  [1.00, 24, 38, 62, 0.32]
+];
+
+// 主题色板：light 与 SysTrace-GlassUI 原版逐值一致；dark 使用深色玻璃膜并降低冷白底暴露。
+const _LD_THEMES = {
+  light: {
+    bg: '#F2F6FC',
+    glowA: ['rgba(11,87,208,0.094)', 'rgba(11,87,208,0)'],
+    glowB: ['rgba(155,123,255,0.102)', 'rgba(155,123,255,0)'],
+    capsule: ['rgba(255,255,255,0.937)', 'rgba(246,249,255,0.851)', 'rgba(237,242,251,0.761)'],
+    rim: '#DCE5F2',
+    topLine: 'rgba(255,255,255,0.722)',
+    text: 'rgba(31,31,31,0.729)',
+    textActive: '#0B57D0',
+    accent: [11 * _LD_FRAC, 87 * _LD_FRAC, 208 * _LD_FRAC],
+    secondary: [139 * _LD_FRAC, 92 * _LD_FRAC, 246 * _LD_FRAC],
+    highlightRim: [1, 1, 1],
+    filmLut: _ldBuildFilmLut(_LD_LIGHT_FILM_STOPS),
+    spotlight: ['rgba(255,255,255,0.40)', 'rgba(255,255,255,0.12)', 'rgba(255,255,255,0)'],
+    sweepDark: [68, 104, 176, 0.102],
+    sweepLight: [255, 255, 255],
+    sweepAlpha: 0.75,
+    rimStops: ['rgba(255,255,255,0.851)', 'rgba(255,255,255,0.439)', 'rgba(255,255,255,0.078)', 'rgba(207,226,255,0.239)'],
+    shadowStops: [[0, 'rgba(0,0,0,0.321)'], [0.54, 'rgba(0,0,0,0.188)'], [0.80, 'rgba(0,0,0,0.086)'], [1, 'rgba(0,0,0,0)']]
+  },
+  dark: {
+    bg: '#0E1626',
+    glowA: ['rgba(86,148,255,0.16)', 'rgba(86,148,255,0)'],
+    glowB: ['rgba(160,130,255,0.16)', 'rgba(160,130,255,0)'],
+    capsule: ['rgba(43,55,78,0.94)', 'rgba(30,41,61,0.88)', 'rgba(20,29,45,0.84)'],
+    rim: 'rgba(255,255,255,0.18)',
+    topLine: 'rgba(255,255,255,0.28)',
+    text: 'rgba(228,236,250,0.78)',
+    textActive: '#8FB8FF',
+    accent: [143 * _LD_FRAC, 184 * _LD_FRAC, 255 * _LD_FRAC],
+    secondary: [179 * _LD_FRAC, 155 * _LD_FRAC, 255 * _LD_FRAC],
+    highlightRim: [0.86, 0.92, 1.0],
+    filmLut: _ldBuildFilmLut(_LD_DARK_FILM_STOPS),
+    spotlight: ['rgba(170,200,255,0.18)', 'rgba(170,200,255,0.06)', 'rgba(170,200,255,0)'],
+    sweepDark: [5, 10, 22, 0.22],
+    sweepLight: [180, 210, 255],
+    sweepAlpha: 0.5,
+    rimStops: ['rgba(210,228,255,0.55)', 'rgba(180,205,255,0.28)', 'rgba(120,150,210,0.06)', 'rgba(125,165,255,0.22)'],
+    shadowStops: [[0, 'rgba(0,0,0,0.46)'], [0.54, 'rgba(0,0,0,0.27)'], [0.80, 'rgba(0,0,0,0.12)'], [1, 'rgba(0,0,0,0)']]
+  }
+};
+
+function _ldNormalizeTheme(mode) {
+  return mode === 'dark' || mode === 'auto' ? mode : 'light';
+}
+function _ldSystemDark() {
+  try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (_) { return false; }
+}
+function _ldResolveTheme(mode) {
+  const m = _ldNormalizeTheme(mode);
+  return m === 'auto' ? (_ldSystemDark() ? 'dark' : 'light') : m;
+}
 
 function _ldRoundRect(ctx, x, y, w, h, r) {
   const rr = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -50,6 +111,12 @@ class LiquidGlassDock {
     this.items = items.slice();
     this.onPick = opts.onPick || (() => {});
     this.selectedCode = opts.selected ?? this.items[0]?.code;
+    this.ariaLabel = opts.ariaLabel || '分类筛选';
+    this.themeMode = _ldNormalizeTheme(opts.theme);
+    this.theme = _ldResolveTheme(this.themeMode);
+    this.palette = _LD_THEMES[this.theme];
+    this._themeMedia = null;
+    this._onThemeChange = null;
 
     // ===== 原版 LiquidGlassDock.java 构造常量（d=1dp→1px）=====
     this.padL = 10;                 // pillL = dp(10)
@@ -67,8 +134,10 @@ class LiquidGlassDock {
     this.longPressMs = opts.longPressMs || 360;
     this.touchSlop = 8;
 
-    // 镜头像素渲染采用 2x 超采样（原版是 96×68 的 RenderNode，渲染管线自带 AA）
-    this.S = 2;
+    // 镜头像素渲染默认 2x 超采样；低内存设备或显式 renderScale:1 时降为 1x 以保住帧率
+    const lowMemory = typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4;
+    this.S = (opts.renderScale === 1 || opts.renderScale === 2) ? opts.renderScale : (lowMemory ? 1 : 2);
+    this._hl = null; this._hlW = 0; this._hlH = 0; this._hlKey = '';
     this._measureCtx = document.createElement('canvas').getContext('2d');
     this._fontFamily = getComputedStyle(this.host).fontFamily || '"LGPNoto", sans-serif';
     this._font = `600 ${this.fontSize}px ${this._fontFamily}`;
@@ -95,6 +164,43 @@ class LiquidGlassDock {
     this.bind();
   }
 
+  _initThemeWatcher() {
+    this._removeThemeWatcher();
+    if (this.themeMode !== 'auto' || typeof window.matchMedia !== 'function') return;
+    this._themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+    this._onThemeChange = () => this._applyResolvedTheme(true);
+    if (this._themeMedia.addEventListener) this._themeMedia.addEventListener('change', this._onThemeChange);
+    else if (this._themeMedia.addListener) this._themeMedia.addListener(this._onThemeChange);
+  }
+
+  _removeThemeWatcher() {
+    if (!this._themeMedia || !this._onThemeChange) return;
+    if (this._themeMedia.removeEventListener) this._themeMedia.removeEventListener('change', this._onThemeChange);
+    else if (this._themeMedia.removeListener) this._themeMedia.removeListener(this._onThemeChange);
+    this._themeMedia = null; this._onThemeChange = null;
+  }
+
+  _applyResolvedTheme(force = false) {
+    const resolved = _ldResolveTheme(this.themeMode);
+    if (!force && resolved === this.theme) return;
+    this.theme = resolved;
+    this.palette = _LD_THEMES[resolved];
+    this._hlKey = '';
+    if (this.stage) this.stage.dataset.theme = resolved;
+    if (this.lensActive) this._refreshSnapshot();
+    this._refreshLabels();
+  }
+
+  /** 切换主题：light / dark / auto（auto 跟随系统 prefers-color-scheme）。 */
+  setTheme(mode) {
+    this.themeMode = _ldNormalizeTheme(mode);
+    if (this.stage) this.stage.dataset.themeMode = this.themeMode;
+    this._initThemeWatcher();
+    this._applyResolvedTheme(true);
+  }
+
+  getTheme() { return this.themeMode; }
+
   _measure(text) {
     this._measureCtx.font = this._font;
     return this._measureCtx.measureText(text).width;
@@ -115,9 +221,9 @@ class LiquidGlassDock {
     this.centers = this.lefts.map((l, i) => this.padL + this.innerPad + l + this.widths[i] / 2);
 
     const labelsHTML = this.items.map((it, i) =>
-      `<span class="ld-label" data-i="${i}" style="left:${(this.padL + this.innerPad + this.lefts[i]).toFixed(2)}px;width:${this.widths[i]}px">${escapeHtml(it.label)}</span>`).join('');
+      `<span class="ld-label" role="tab" aria-selected="${i === this.selectedIndex ? 'true' : 'false'}" tabindex="${i === this.selectedIndex ? '0' : '-1'}" data-i="${i}" style="left:${(this.padL + this.innerPad + this.lefts[i]).toFixed(2)}px;width:${this.widths[i]}px">${escapeHtml(it.label)}</span>`).join('');
 
-    this.host.innerHTML = `<div class="ld-stage" style="width:${this.W}px;height:${this.height}px">
+    this.host.innerHTML = `<div class="ld-stage" role="tablist" aria-label="${escapeHtml(this.ariaLabel)}" aria-orientation="horizontal" data-theme="${this.theme}" data-theme-mode="${this.themeMode}" style="width:${this.W}px;height:${this.height}px">
       <div class="ld-backdrop"></div>
       <div class="ld-goo">
         <div class="ld-goo-capsule"></div>
@@ -141,6 +247,7 @@ class LiquidGlassDock {
     this._placeSelection(false);
     this._refreshLabels();
     this._ensureSnapshotCanvas();
+    this._initThemeWatcher();
   }
 
   _ensureSnapshotCanvas() {
@@ -166,8 +273,19 @@ class LiquidGlassDock {
   _refreshLabels() {
     for (let i = 0; i < this.labels.length; i++) {
       const el = this.labels[i];
-      el.classList.toggle('selected', !this.lensActive && i === this.selectedIndex);
+      const selected = i === this.selectedIndex;
+      el.classList.toggle('selected', !this.lensActive && selected);
       el.classList.toggle('under-lens', this.lensActive && ((this.lensMask >> i) & 1) !== 0);
+      el.setAttribute('aria-selected', selected ? 'true' : 'false');
+      el.tabIndex = selected ? 0 : -1;
+    }
+  }
+
+  _selectAndFocus(i) {
+    if (i < 0 || i >= this.items.length) return;
+    this.setSelectedByIndex(i, true);
+    if (this.labels[i]) {
+      try { this.labels[i].focus({ preventScroll: true }); } catch (_) { this.labels[i].focus(); }
     }
   }
 
@@ -218,6 +336,22 @@ class LiquidGlassDock {
   bind() {
     const stage = this.stage;
     stage.addEventListener('contextmenu', e => e.preventDefault());
+
+    // 键盘无障碍：Tab 进入当前选中项，方向键 / Home / End 移动焦点并切换，Enter / Space 选中。
+    stage.addEventListener('keydown', e => {
+      if (this.lensActive || this.mode === 'exit') return;
+      const cur = this.labels.indexOf(document.activeElement);
+      if (cur < 0) return;
+      let next = cur;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (cur + 1) % this.items.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (cur - 1 + this.items.length) % this.items.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = this.items.length - 1;
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this._selectAndFocus(cur); return; }
+      else return;
+      e.preventDefault();
+      this._selectAndFocus(next);
+    });
 
     stage.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -362,54 +496,55 @@ class LiquidGlassDock {
     c.clearRect(0, 0, this.snapW, this.snapH);
     c.setTransform(S, 0, 0, S, 0, 0);
 
-    // 快照底：GlassTheme.BG #F2F6FC（镜头伸出胶囊上下沿时也有冷白玻璃底可折射）
-    c.fillStyle = '#F2F6FC';
+    // 快照底：light 为原版 GlassTheme.BG #F2F6FC；dark 用深色玻璃底，避免镜头透出冷白
+    const pal = this.palette;
+    c.fillStyle = pal.bg;
     c.fillRect(0, 0, W, H);
 
     c.save();
     _ldRoundRect(c, padL, pillTop, pillW, pillH, rad);
     c.clip();
 
-    // drawGlow(ambientShaderA / B)：左侧 ACCENT alpha24，右侧 #9B7BFF alpha26
+    // drawGlow(ambientShaderA / B)
     let g = c.createRadialGradient(W * 0.24, cy, 0, W * 0.24, cy, W * 0.50);
-    g.addColorStop(0, 'rgba(11,87,208,0.094)');
-    g.addColorStop(1, 'rgba(11,87,208,0)');
+    g.addColorStop(0, pal.glowA[0]);
+    g.addColorStop(1, pal.glowA[1]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     g = c.createRadialGradient(W * 0.78, cy, 0, W * 0.78, cy, W * 0.45);
-    g.addColorStop(0, 'rgba(155,123,255,0.102)');
-    g.addColorStop(1, 'rgba(155,123,255,0)');
+    g.addColorStop(0, pal.glowB[0]);
+    g.addColorStop(1, pal.glowB[1]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
 
-    // 玻璃胶囊底渐变：#EFFFFFFF → #D9F6F9FF(0.48) → #C2EDF2FB
+    // 玻璃胶囊底渐变
     g = c.createLinearGradient(0, pillTop, 0, pillTop + pillH);
-    g.addColorStop(0, 'rgba(255,255,255,0.937)');
-    g.addColorStop(0.48, 'rgba(246,249,255,0.851)');
-    g.addColorStop(1, 'rgba(237,242,251,0.761)');
+    g.addColorStop(0, pal.capsule[0]);
+    g.addColorStop(0.48, pal.capsule[1]);
+    g.addColorStop(1, pal.capsule[2]);
     c.fillStyle = g;
     c.fillRect(padL, pillTop, pillW, pillH);
     c.restore();
 
-    // 描边 #DCE5F2
+    // 描边
     c.save();
-    c.strokeStyle = '#DCE5F2'; c.lineWidth = 1;
+    c.strokeStyle = pal.rim; c.lineWidth = 1;
     _ldRoundRect(c, padL, pillTop, pillW, pillH, rad);
     c.stroke();
 
-    // 顶部内高光：#B8FFFFFF，pillL + pillH/2 → pillR - pillH/2，y = pillTop + 1.3
-    c.strokeStyle = 'rgba(255,255,255,0.722)';
+    // 顶部内高光
+    c.strokeStyle = pal.topLine;
     c.lineWidth = 1.2;
     c.beginPath();
     c.moveTo(padL + rad, pillTop + 1.3);
     c.lineTo(W - padR - rad, pillTop + 1.3);
     c.stroke();
 
-    // 分类文字：lensActive 时按 lensMask 变 ACCENT，否则 TXT alpha BA
+    // 分类文字：lensActive 时按 lensMask 变 active 色，否则普通文字色
     c.font = this._font;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     for (let i = 0; i < this.items.length; i++) {
       const on = (this.lensMask & (1 << i)) !== 0;
-      c.fillStyle = on ? '#0B57D0' : 'rgba(31,31,31,0.729)';
+      c.fillStyle = on ? pal.textActive : pal.text;
       c.fillText(this.items[i].label, this.centers[i], cy - 0.4);
     }
 
@@ -503,15 +638,20 @@ class LiquidGlassDock {
   // ===== HIGHLIGHT_SHADER 逐行移植（每个逻辑像素一个采样，2x 输出复用）=====
   _buildHighlight(rx, ry, elapsed) {
     const w = rx * 2, h = ry * 2;
+    const timeKey = Math.floor(elapsed * 30); // 高光场变化缓慢：量化到 30Hz 复用，省掉一半以上的逐帧三角函数
+    const key = this.theme + ':' + timeKey;
+    if (this._hl && this._hlW === w && this._hlH === h && this._hlKey === key) return this._hl;
     const out = this._hl && this._hlW === w && this._hlH === h ? this._hl : (this._hl = new Float32Array(w * h * 4));
-    this._hlW = w; this._hlH = h;
+    this._hlW = w; this._hlH = h; this._hlKey = key;
     const uUnit = 174, uStrength = 0.32, uEdge = 1.0, uRim = 1.5;
     const uTime = 97.45 + elapsed * 0.55;
-    const pr = _LD_ACCENT[0], pg = _LD_ACCENT[1], pb = _LD_ACCENT[2];
+    const pal = this.palette;
+    const pr = pal.accent[0], pg = pal.accent[1], pb = pal.accent[2];
     const mix = 0.55;
-    const tintR = pr * (1 - mix) + _LD_SECONDARY[0] * mix;
-    const tintG = pg * (1 - mix) + _LD_SECONDARY[1] * mix;
-    const tintB = pb * (1 - mix) + _LD_SECONDARY[2] * mix;
+    const tintR = pr * (1 - mix) + pal.secondary[0] * mix;
+    const tintG = pg * (1 - mix) + pal.secondary[1] * mix;
+    const tintB = pb * (1 - mix) + pal.secondary[2] * mix;
+    const hr = pal.highlightRim[0], hg = pal.highlightRim[1], hb = pal.highlightRim[2];
     let o = 0;
     for (let iy = 0; iy < h; iy++) {
       const py = (iy + 0.5) / uUnit;
@@ -554,14 +694,14 @@ class LiquidGlassDock {
         cg = pg * 0.6 * aShade + cg * (1 - aShade);
         cb2 = pb * 0.6 * aShade + cb2 * (1 - aShade);
         al = aShade + al * (1 - aShade);
-        // rimColor = mix(white, secondary, 0.45 * dark)，dark = 0 → white
-        cr = 1 * aLip + cr * (1 - aLip);
-        cg = 1 * aLip + cg * (1 - aLip);
-        cb2 = 1 * aLip + cb2 * (1 - aLip);
+        // rimColor = mix(highlightRim, secondary, 0.45 * dark)，dark = 0 → highlightRim（light 为白色）
+        cr = hr * aLip + cr * (1 - aLip);
+        cg = hg * aLip + cg * (1 - aLip);
+        cb2 = hb * aLip + cb2 * (1 - aLip);
         al = aLip + al * (1 - aLip);
-        cr = 1 * aRim + cr * (1 - aRim);
-        cg = 1 * aRim + cg * (1 - aRim);
-        cb2 = 1 * aRim + cb2 * (1 - aRim);
+        cr = hr * aRim + cr * (1 - aRim);
+        cg = hg * aRim + cg * (1 - aRim);
+        cb2 = hb * aRim + cb2 * (1 - aRim);
         al = aRim + al * (1 - aRim);
         out[o++] = cr; out[o++] = cg; out[o++] = cb2; out[o++] = al;
       }
@@ -589,6 +729,7 @@ class LiquidGlassDock {
     const snap = this.snapData, sw = this.snapW, sh = this.snapH;
     const elapsed = Math.max(0, (now - this.liquidStart) / 1000);
     const hl = this._buildHighlight(rx, ry, elapsed);
+    const pal = this.palette, filmLut = pal.filmLut;
 
     const halfW = rx, halfH = ry, radius = ry;
     const full = Math.min(24, Math.min(rx, ry) * 0.88);
@@ -660,10 +801,10 @@ class LiquidGlassDock {
         // --- 白霜冷玻璃体膜：LinearGradient((0,0)→(w,h), 0xA6FFFFFF / 0x80FFFFFF / 0x6EF7FAFF / 0x70EDF4FF) ---
         const tf = (x * w + y * h) * invDiag;
         const li = (tf <= 0 ? 0 : tf >= 1 ? 511 : (tf * 511) | 0) * 4;
-        const fa = _LD_FILM_LUT[li + 3];
-        r = _LD_FILM_LUT[li] * 255 * fa + r * (1 - fa);
-        g = _LD_FILM_LUT[li + 1] * 255 * fa + g * (1 - fa);
-        b = _LD_FILM_LUT[li + 2] * 255 * fa + b * (1 - fa);
+        const fa = filmLut[li + 3];
+        r = filmLut[li] * 255 * fa + r * (1 - fa);
+        g = filmLut[li + 1] * 255 * fa + g * (1 - fa);
+        b = filmLut[li + 2] * 255 * fa + b * (1 - fa);
 
         // --- HIGHLIGHT_SHADER（预计算逻辑像素层，预乘 source-over）---
         const hi = (iy * w + Math.min(w - 1, Math.floor(x))) * 4;
@@ -691,9 +832,9 @@ class LiquidGlassDock {
     ctx.ellipse(w * 0.04 + w * 0.31, -h * 0.42 + h * 0.50, w * 0.31, h * 0.50, 0, 0, Math.PI * 2);
     ctx.clip();
     let g = ctx.createRadialGradient(w * 0.30, h * 0.18, 0, w * 0.30, h * 0.18, rx * 0.60);
-    g.addColorStop(0, 'rgba(255,255,255,0.40)');
-    g.addColorStop(0.52, 'rgba(255,255,255,0.12)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
+    g.addColorStop(0, pal.spotlight[0]);
+    g.addColorStop(0.52, pal.spotlight[1]);
+    g.addColorStop(1, pal.spotlight[2]);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
@@ -705,17 +846,17 @@ class LiquidGlassDock {
     ctx.translate(w / 2, h / 2);
     ctx.rotate(-22 * Math.PI / 180);
     ctx.translate(-w / 2, -h / 2);
-    this._drawSweep(ctx, w, h, p1, 0.26, 0x40);
-    this._drawSweep(ctx, w, h, p2, 0.16, 0x26);
+    this._drawSweep(ctx, w, h, p1, 0.26, 0x40, pal);
+    this._drawSweep(ctx, w, h, p2, 0.16, 0x26, pal);
     ctx.restore();
 
     // ⑥ 玻璃边缘 rim
     const inset = 0.6;
     const rg = ctx.createLinearGradient(0, 0, w, h);
-    rg.addColorStop(0, 'rgba(255,255,255,0.851)');
-    rg.addColorStop(0.30, 'rgba(255,255,255,0.439)');
-    rg.addColorStop(0.68, 'rgba(255,255,255,0.078)');
-    rg.addColorStop(1, 'rgba(207,226,255,0.239)');
+    rg.addColorStop(0, pal.rimStops[0]);
+    rg.addColorStop(0.30, pal.rimStops[1]);
+    rg.addColorStop(0.68, pal.rimStops[2]);
+    rg.addColorStop(1, pal.rimStops[3]);
     ctx.strokeStyle = rg;
     ctx.lineWidth = 1.05;
     _ldRoundRect(ctx, inset, inset, w - inset * 2, h - inset * 2, Math.max(0, ry - inset));
@@ -726,23 +867,24 @@ class LiquidGlassDock {
     return cv;
   }
 
-  _drawSweep(ctx, w, h, phase, halfW, alpha) {
+  _drawSweep(ctx, w, h, phase, halfW, alpha, pal = this.palette) {
     const span = w * 1.6;
     const scx = -w * 0.55 + phase * span;
     const hw = halfW * w;
+    const sd = pal.sweepDark, sl = pal.sweepLight;
     // 左侧冷色折射暗带
     let g = ctx.createLinearGradient(scx - hw * 1.18, 0, scx + hw * 0.12, 0);
-    g.addColorStop(0, 'rgba(68,104,176,0)');
-    g.addColorStop(0.56, 'rgba(68,104,176,0.102)');
-    g.addColorStop(1, 'rgba(68,104,176,0)');
+    g.addColorStop(0, `rgba(${sd[0]},${sd[1]},${sd[2]},0)`);
+    g.addColorStop(0.56, `rgba(${sd[0]},${sd[1]},${sd[2]},${sd[3]})`);
+    g.addColorStop(1, `rgba(${sd[0]},${sd[1]},${sd[2]},0)`);
     ctx.fillStyle = g;
     ctx.fillRect(-w, -h * 2, w * 3, h * 5);
     // 白色光带
-    const a = (alpha / 255) * 0.75;
+    const a = (alpha / 255) * pal.sweepAlpha;
     g = ctx.createLinearGradient(scx - hw, 0, scx + hw, 0);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.5, `rgba(255,255,255,${a.toFixed(3)})`);
-    g.addColorStop(1, 'rgba(255,255,255,0)');
+    g.addColorStop(0, `rgba(${sl[0]},${sl[1]},${sl[2]},0)`);
+    g.addColorStop(0.5, `rgba(${sl[0]},${sl[1]},${sl[2]},${a.toFixed(3)})`);
+    g.addColorStop(1, `rgba(${sl[0]},${sl[1]},${sl[2]},0)`);
     ctx.fillStyle = g;
     ctx.fillRect(-w, -h * 2, w * 3, h * 5);
   }
@@ -770,10 +912,7 @@ class LiquidGlassDock {
     ctx.rect(-sr, 0, sr * 2, sr);
     ctx.clip();
     const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, sr);
-    sg.addColorStop(0, 'rgba(0,0,0,0.321)');
-    sg.addColorStop(0.54, 'rgba(0,0,0,0.188)');
-    sg.addColorStop(0.80, 'rgba(0,0,0,0.086)');
-    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    for (const [stop, color] of this.palette.shadowStops) sg.addColorStop(stop, color);
     ctx.fillStyle = sg;
     ctx.fillRect(-sr, 0, sr * 2, sr);
     ctx.restore();
@@ -808,6 +947,7 @@ class LiquidGlassDock {
 
   destroy() {
     clearTimeout(this.longTimer); this.longTimer = null;
+    this._removeThemeWatcher();
     if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
     this.mode = 'none'; this.lensActive = false; this.looping = false;
     if (this.host) this.host.innerHTML = '';

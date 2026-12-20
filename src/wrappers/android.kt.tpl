@@ -2,8 +2,9 @@
  * LiquidGlassPillView —— Android 单文件组件（Kotlin）
  *
  * 渲染核心：内嵌与 Web 预览完全相同的 HTML/CSS/JS（Canvas 逐像素移植原版
- * SysTrace-GlassUI/LiquidGlassDock.java 的两个 AGSL shader），宿主使用系统 WebView。
- * 所有平台共用同一份核心与同一份内嵌字体，因此视觉效果四端一致。
+ * SysTrace-GlassUI/LiquidGlassDock.java 的 AGSL shader），宿主使用系统 WebView。
+ * 所有平台共用同一份核心与同一份内嵌 Lite 字体子集，因此视觉效果四端一致。
+ * 页面通过本地虚拟域名 + shouldInterceptRequest 内存响应加载，不依赖数据 URL 长度上限。
  *
  * 依赖：仅 Android 系统 API（minSdk 21；建议 WebView 版本 >= 90）。
  * 用法：
@@ -28,11 +29,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import kotlin.math.max
 
 /** 单个分类项。 */
@@ -61,8 +65,11 @@ class LiquidGlassPillView @JvmOverloads constructor(
     private val webView: WebView
     private var items: List<LiquidGlassPillItem> = DEFAULT_ITEMS
     private var selectedCode: String = DEFAULT_ITEMS.first().code
+    private var themeMode: String = "light"
     private var pageReady = false
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val virtualHost = "liquid-glass-pill.local"
+    private val pageUrl = "https://$virtualHost/index.html"
 
     init {
         setWillNotDraw(true)
@@ -87,23 +94,34 @@ class LiquidGlassPillView @JvmOverloads constructor(
             settings.useWideViewPort = false
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
+                // 本地虚拟资源加载：不走 loadDataWithBaseURL 的数据 URL，不受 Chromium data URL 长度上限约束
+                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                    val url = request?.url?.toString() ?: return null
+                    if (url.startsWith("https://$virtualHost/")) {
+                        val headers = mapOf(
+                            "Content-Type" to "text/html; charset=utf-8",
+                            "Cache-Control" to "no-store"
+                        )
+                        return WebResourceResponse(
+                            "text/html", "utf-8", 200, "OK", headers,
+                            ByteArrayInputStream(LGP_HTML.toByteArray(Charsets.UTF_8))
+                        )
+                    }
+                    return null
+                }
+
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     pageReady = true
                     webView.evaluateJavascript("window.lgpSetEmbedMode && window.lgpSetEmbedMode();", null)
                     pushItems()
+                    pushTheme()
                 }
             }
             addJavascriptInterface(Bridge(), "LiquidGlassPillAndroid")
         }
         addView(webView)
-        webView.loadDataWithBaseURL(
-            "https://liquid-glass-pill.local/#embed",
-            LGP_HTML,
-            "text/html",
-            "utf-8",
-            null
-        )
+        webView.loadUrl(pageUrl)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -139,6 +157,20 @@ class LiquidGlassPillView @JvmOverloads constructor(
 
     /** 当前选中项的 code。 */
     fun getSelectedCode(): String = selectedCode
+
+    /** 切换主题："light" / "dark" / "auto"（auto 跟随系统深色模式）。 */
+    fun setTheme(mode: String) {
+        themeMode = mode
+        pushTheme()
+    }
+
+    /** 当前主题模式："light" / "dark" / "auto"。 */
+    fun getTheme(): String = themeMode
+
+    private fun pushTheme() {
+        if (!pageReady) return
+        webView.evaluateJavascript("window.lgpSetTheme && window.lgpSetTheme(${JSONObject.quote(themeMode)});", null)
+    }
 
     private fun pushItems() {
         val arr = JSONArray()

@@ -1,0 +1,1 @@
+../../../../dist/LiquidGlassPill-macOS.swift

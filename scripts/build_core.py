@@ -5,12 +5,21 @@ The core is shared verbatim by all four native wrappers. Run from anywhere:
     python3 scripts/build_core.py
 """
 from pathlib import Path
+import argparse
 import base64
 
 ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description='Build the shared LiquidGlassPill web core.')
+parser.add_argument('--font', default=str(ROOT / 'src' / 'fonts' / 'NotoSansCJKsc-Medium-Lite.woff2'),
+                    help='WOFF2 font to embed (default: Lite subset; use a custom subset or the GB2312 base)')
+args = parser.parse_args()
+
 dock_js = (ROOT / 'src' / 'core' / 'liquid-glass-dock.js').read_text(encoding='utf-8')
 core_css = (ROOT / 'src' / 'core' / 'liquid-glass-dock.css').read_text(encoding='utf-8')
-font_b64 = base64.b64encode((ROOT / 'src' / 'fonts' / 'NotoSansCJKsc-Medium-GB2312.woff2').read_bytes()).decode('ascii')
+font_path = Path(args.font)
+if not font_path.is_absolute():
+    font_path = ROOT / font_path
+font_b64 = base64.b64encode(font_path.read_bytes()).decode('ascii')
 font_face = '@font-face{font-family:"LGPNoto";src:url(data:font/woff2;base64,' + font_b64 + ') format("woff2");font-weight:600;font-style:normal;font-display:block;}\n'
 
 core_js = r"""
@@ -25,6 +34,9 @@ class LiquidGlassPill {
     this.host = typeof host === 'string' ? document.querySelector(host) : host;
     if (!this.host) throw new Error('LiquidGlassPill: host not found');
     this.onPick = options.onPick || null;
+    this.theme = options.theme || 'light';
+    this.ariaLabel = options.ariaLabel || '分类筛选';
+    this.renderScale = options.renderScale;
     this.items = this._normalize(options.items);
     this.selectedCode = options.selected || this.items[0].code;
     this._mount(this.selectedCode);
@@ -43,14 +55,19 @@ class LiquidGlassPill {
     this.dock = new LiquidGlassDock(this.host, this.items, {
       selected: sel,
       longPressMs: this.longPressMs,
+      theme: this.theme,
+      ariaLabel: this.ariaLabel,
+      renderScale: this.renderScale,
       onPick: (code, item) => {
         this.selectedCode = code;
         this._syncSelectedDom();
-        if (this.onPick) this.onPick(code, item);
+        // 公开 API 统一为 (code, label)，与原生文档、bridge 回调保持一致
+        if (this.onPick) this.onPick(code, item.label);
         window.__lgpEmitPick(code, item.label);
       }
     });
     this.selectedCode = this.dock.selectedCode;
+    document.documentElement.dataset.lgpTheme = this.dock.theme;
     this._syncSelectedDom();
   }
   _syncSelectedDom() {
@@ -72,6 +89,12 @@ class LiquidGlassPill {
     this._syncSelectedDom();
   }
   getSelected() { return this.selectedCode; }
+  setTheme(theme) {
+    this.theme = theme;
+    if (this.dock) this.dock.setTheme(theme);
+    document.documentElement.dataset.lgpTheme = this.dock ? this.dock.theme : this.theme;
+  }
+  getTheme() { return this.dock ? this.dock.getTheme() : this.theme; }
   destroy() {
     if (this.dock) this.dock.destroy();
     this.dock = null;
@@ -110,7 +133,7 @@ window.__lgpEmitPick = function (code, label) {
 };
 
 let lgpInstance = null;
-let lgpPending = { items: null, selected: null };
+let lgpPending = { items: null, selected: null, theme: null, ariaLabel: null, renderScale: null };
 
 window.lgpSetEmbedMode = function () {
   window.__LGP_EMBED__ = true;
@@ -118,14 +141,23 @@ window.lgpSetEmbedMode = function () {
 };
 
 window.lgpSetItems = function (items, selected) {
-  if (lgpInstance) { lgpInstance.setItems(items, selected); lgpPending = { items: null, selected: null }; }
-  else { lgpPending = { items: items, selected: selected }; }
+  if (lgpInstance) {
+    lgpInstance.setItems(items, selected);
+    lgpPending.items = null; lgpPending.selected = null;
+  } else {
+    lgpPending.items = items; lgpPending.selected = selected;
+  }
 };
 window.lgpSetSelected = function (code) {
   if (lgpInstance) lgpInstance.setSelected(code);
   else lgpPending.selected = code;
 };
 window.lgpGetSelected = function () { return lgpInstance ? lgpInstance.getSelected() : (lgpPending.selected || ''); };
+window.lgpSetTheme = function (theme) {
+  if (lgpInstance) lgpInstance.setTheme(theme);
+  else lgpPending.theme = theme;
+};
+window.lgpGetTheme = function () { return lgpInstance ? lgpInstance.getTheme() : (lgpPending.theme || 'light'); };
 
 async function lgpBoot() {
   try { await document.fonts.load('600 12.5px LGPNoto'); } catch (_) {}
@@ -133,15 +165,22 @@ async function lgpBoot() {
   const host = document.getElementById('pillHost');
   const items = lgpPending.items || window.DEFAULT_ITEMS;
   const selected = lgpPending.selected || (items[0] && items[0].code);
+  let queryTheme = null;
+  try { queryTheme = new URLSearchParams(location.search || '').get('theme'); } catch (_) {}
+  const theme = lgpPending.theme || window.__lgpInitialTheme || queryTheme || 'light';
   lgpInstance = new LiquidGlassPill(host, {
     items: items,
     selected: selected,
-    onPick: function (code, item) {
+    theme: theme,
+    ariaLabel: lgpPending.ariaLabel || undefined,
+    renderScale: lgpPending.renderScale || undefined,
+    onPick: function (code, label) {
       const b = document.getElementById('lgpPicked');
-      if (b) b.textContent = item.label;
+      if (b) b.textContent = label;
     }
   });
-  lgpPending = { items: null, selected: null };
+  try { document.documentElement.dataset.lgpTheme = lgpInstance.dock.theme; } catch (_) {}
+  lgpPending = { items: null, selected: null, theme: null, ariaLabel: null, renderScale: null };
   document.documentElement.classList.add('lgp-ready');
   try { window.dispatchEvent(new CustomEvent('liquid-glass-pill-ready')); } catch (_) {}
 }
@@ -182,6 +221,19 @@ html.embed .demo-head{display:none !important;}
 html.embed .demo-card{display:flex; padding:0; border:none; border-radius:0; background:none; box-shadow:none; width:auto; max-width:none; align-items:center; justify-content:center;}
 html.embed .demo-status, html.embed .demo-hint{display:none !important;}
 html.embed .ld-host{width:auto; justify-content:center;}
+html[data-lgp-theme="dark"] body{color:#E8EEFB; background-color:#0B1220;
+  background-image:
+    radial-gradient(720px 560px at 88% 2%, rgba(44,123,240,.28), transparent 62%),
+    radial-gradient(760px 620px at -2% 32%, rgba(46,184,201,.20), transparent 62%),
+    radial-gradient(700px 560px at 72% 92%, rgba(155,124,245,.22), transparent 63%),
+    radial-gradient(600px 500px at 16% 76%, rgba(110,231,216,.15), transparent 62%);}
+html[data-lgp-theme="dark"] .demo-head h1{color:#EAF1FF;}
+html[data-lgp-theme="dark"] .demo-head p, html[data-lgp-theme="dark"] .demo-status{color:#9FB2D0;}
+html[data-lgp-theme="dark"] .demo-status b{color:#9CC1FF;}
+html[data-lgp-theme="dark"] .demo-card{border-color:rgba(255,255,255,.16);
+  background:linear-gradient(180deg, rgba(30,42,64,.70), rgba(16,24,40,.42));
+  box-shadow:0 24px 48px -28px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.18);}
+html[data-lgp-theme="dark"] .demo-hint{color:#8DA2C2;}
 """
 
 html = f"""<!DOCTYPE html>

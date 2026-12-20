@@ -3,7 +3,8 @@
  *
  * 渲染核心：内嵌与 Web 预览完全相同的 HTML/CSS/JS（Canvas 逐像素移植原版
  * SysTrace-GlassUI/LiquidGlassDock.java 的 AGSL shader），宿主使用系统 WebView2。
- * 所有平台共用同一份核心与同一份内嵌字体，因此视觉效果四端一致。
+ * 所有平台共用同一份核心与同一份内嵌 Lite 字体子集，因此视觉效果四端一致。
+ * 页面经本地虚拟域名 https://lgp.local/ 加载，不受 NavigateToString 的 2MB 限制。
  *
  * 依赖：.NET 6+（net6.0-windows 或更高），NuGet 包 Microsoft.Web.WebView2；
  *       运行机器需要已安装 Microsoft Edge WebView2 Runtime（Win10/11 一般自带）。
@@ -21,6 +22,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -75,6 +77,7 @@ namespace LiquidGlassPill
         private readonly WebView2 _webView;
         private List<LiquidGlassPillItem> _items = DefaultItems.ToList();
         private string _selectedCode = DefaultItems[0].Code;
+        private string _themeMode = "light";
         private bool _initStarted;
         private bool _ready;
 
@@ -121,7 +124,15 @@ namespace LiquidGlassPill
                 core.WebMessageReceived += OnWebMessageReceived;
                 core.NavigationCompleted += OnNavigationCompleted;
                 await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__LGP_EMBED__ = true;");
-                core.NavigateToString(Html);
+
+                // 本地虚拟域名加载：把内嵌 HTML 写到临时目录并映射为 https://lgp.local/，
+                // 避免 NavigateToString 的 2MB 限制，也避免 file:// 在 WebView2 中的限制。
+                var cacheDir = Path.Combine(Path.GetTempPath(), "LiquidGlassPill", "v1");
+                Directory.CreateDirectory(cacheDir);
+                var htmlPath = Path.Combine(cacheDir, "index.html");
+                File.WriteAllText(htmlPath, Html, new UTF8Encoding(false));
+                core.SetVirtualHostNameToFolderMapping("lgp.local", cacheDir, CoreWebView2HostResourceAccessKind.Allow);
+                core.Navigate("https://lgp.local/index.html");
             }
             catch (Exception ex)
             {
@@ -134,6 +145,7 @@ namespace LiquidGlassPill
             if (!e.IsSuccess) return;
             _ready = true;
             PushItems();
+            PushTheme();
         }
 
         private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -181,6 +193,25 @@ namespace LiquidGlassPill
 
         /// <summary>当前选中项的 code。</summary>
         public string GetSelectedCode() => _selectedCode;
+
+        /// <summary>切换主题："light" / "dark" / "auto"（auto 跟随系统深色模式）。</summary>
+        public void SetTheme(string mode)
+        {
+            if (string.IsNullOrEmpty(mode)) return;
+            _themeMode = mode;
+            PushTheme();
+        }
+
+        /// <summary>当前主题模式："light" / "dark" / "auto"。</summary>
+        public string GetTheme() => _themeMode;
+
+        private void PushTheme()
+        {
+            if (!_ready || _webView.CoreWebView2 == null) return;
+            var js = "window.lgpSetTheme && window.lgpSetTheme(" +
+                     JsonSerializer.Serialize(_themeMode, JsonOptions) + ");";
+            _webView.CoreWebView2.ExecuteScriptAsync(js);
+        }
 
         private void PushItems()
         {

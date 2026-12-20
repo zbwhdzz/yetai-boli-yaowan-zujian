@@ -3,7 +3,8 @@
  *
  * 渲染核心：内嵌与 Web 预览完全相同的 HTML/CSS/JS（Canvas 逐像素移植原版
  * SysTrace-GlassUI/LiquidGlassDock.java 的 AGSL shader），宿主使用系统 WKWebView。
- * 所有平台共用同一份核心与同一份内嵌字体，因此视觉效果四端一致。
+ * 所有平台共用同一份核心与同一份内嵌 Lite 字体子集，因此视觉效果四端一致。
+ * 页面写入临时目录后通过 loadFileURL 本地加载，不走内联 HTML 字符串。
  *
  * 依赖：macOS 12+（AppKit、WebKit），无第三方依赖。
  * 用法：
@@ -57,6 +58,7 @@ public final class LiquidGlassPillView: NSView, WKScriptMessageHandler, WKNaviga
     private var webView: WKWebView!
     private var items: [LiquidGlassPillItem] = LiquidGlassPillView.defaultItems
     private var selectedCode: String = LiquidGlassPillView.defaultItems[0].code
+    private var themeMode: String = "light"
     private var pageReady = false
 
     public override init(frame frameRect: NSRect) {
@@ -111,7 +113,11 @@ public final class LiquidGlassPillView: NSView, WKScriptMessageHandler, WKNaviga
         minHeight.priority = .defaultHigh
         minHeight.isActive = true
 
-        wv.loadHTMLString(lgpHTML, baseURL: URL(string: "https://liquid-glass-pill.local/"))
+        if let fileURL = Self.writeHTMLToTempFile() {
+            wv.loadFileURL(fileURL, allowingReadAccessTo: fileURL.deletingLastPathComponent())
+        } else {
+            wv.loadHTMLString(lgpHTML, baseURL: URL(string: "https://liquid-glass-pill.local/"))
+        }
     }
 
     /// 替换分类项；selected 无效或为空时沿用当前选中项（仍存在）或第一项。
@@ -137,6 +143,33 @@ public final class LiquidGlassPillView: NSView, WKScriptMessageHandler, WKNaviga
 
     /// 当前选中项的 code。
     public func getSelectedCode() -> String { selectedCode }
+
+    /// 切换主题："light" / "dark" / "auto"（auto 跟随系统深色模式）。
+    public func setTheme(_ mode: String) {
+        themeMode = mode
+        pushTheme()
+    }
+
+    /// 当前主题模式："light" / "dark" / "auto"。
+    public func getTheme() -> String { themeMode }
+
+    private func pushTheme() {
+        guard pageReady, webView != nil else { return }
+        webView.evaluateJavaScript("window.lgpSetTheme && window.lgpSetTheme(\(Self.jsLiteral(themeMode)));", completionHandler: nil)
+    }
+
+    private static func writeHTMLToTempFile() -> URL? {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("LiquidGlassPill", isDirectory: true)
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            let url = dir.appendingPathComponent("index.html")
+            try lgpHTML.write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
 
     private func pushItems() {
         guard pageReady, webView != nil else { return }
@@ -179,6 +212,7 @@ public final class LiquidGlassPillView: NSView, WKScriptMessageHandler, WKNaviga
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
         pushItems()
+        pushTheme()
     }
 }
 
