@@ -12,6 +12,18 @@
 
 This component originates from **[zbwhdzz/SysTrace](https://github.com/zbwhdzz/SysTrace)** — an Android system-activity audit console (read-only Magisk / KernelSU / APatch collector + LSPosed hook + Liquid Glass app). Visit the host repository to see the native Android implementation in context and download the app.
 
+## Poster & preview
+
+<img src="https://github.com/user-attachments/assets/a0dddbf2-334e-4126-a3a8-4dce9e144c6f" alt="LiquidGlassPill 3:4 poster" width="460">
+
+<img src="https://github.com/user-attachments/assets/f65a5c1b-50c1-45b0-a0e5-b985ed8ca72c" alt="LiquidGlassPill 16:9 cover" width="880">
+
+![LiquidGlassPill preview](https://github.com/user-attachments/assets/94fbf757-4d6c-4c76-a85a-d8acae9e1d99)
+
+Hold for ~0.36 s to open the original capsule refractive lens; all categories under the lens highlight together:
+
+![Long-press refractive lens](https://github.com/user-attachments/assets/ec224d5d-021d-4b66-8e10-55ad7bdea59f)
+
 ## Features
 
 - **One rendering core, four native shells**: Windows (C# WinForms + WebView2), macOS (AppKit + WKWebView), iOS (UIKit + WKWebView), Android (Kotlin WebView), plus a plain HTML preview.

@@ -20,15 +20,15 @@
 
 ## 海报
 
-<img src="docs/poster-3x4.png" alt="LiquidGlassPill 3:4 发布海报" width="460">
+<img src="https://github.com/user-attachments/assets/a0dddbf2-334e-4126-a3a8-4dce9e144c6f" alt="LiquidGlassPill 3:4 发布海报" width="460">
 
-<img src="docs/poster-16x9.png" alt="LiquidGlassPill 16:9 开源封面" width="880">
+<img src="https://github.com/user-attachments/assets/f65a5c1b-50c1-45b0-a0e5-b985ed8ca72c" alt="LiquidGlassPill 16:9 开源封面" width="880">
 
-![LiquidGlassPill 预览](docs/preview.png)
+![LiquidGlassPill 预览](https://github.com/user-attachments/assets/94fbf757-4d6c-4c76-a85a-d8acae9e1d99)
 
 长按约 0.36 秒后出现原版胶囊折射镜头，镜内覆盖的分类会同时高亮：
 
-![长按折射镜头](docs/preview-hold.png)
+![长按折射镜头](https://github.com/user-attachments/assets/ec224d5d-021d-4b66-8e10-55ad7bdea59f)
 
 ## 特性
 
