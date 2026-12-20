@@ -1,5 +1,7 @@
 # LiquidGlassPill · 跨平台液态玻璃药丸组件
 
+[![build-check](https://github.com/zbwhdzz/yetai-boli-yaowan-zujian/actions/workflows/ci.yml/badge.svg)](https://github.com/zbwhdzz/yetai-boli-yaowan-zujian/actions/workflows/ci.yml)
+
 一套“**同一渲染核心 + 四端原生单文件壳**”的跨平台分类胶囊组件，支持 Windows、macOS、Android、iOS 与纯浏览器预览。
 
 还原自 Android 项目 **SysTrace-GlassUI / LiquidGlassDock.java** 的液态玻璃效果：选中双层小药丸、长按 360ms 张开的圆角胶囊折射镜头、镜内多分类同时变蓝、胶囊与镜头之间的液态粘连（gooey）、高光与流动光带。四个平台跑的是**同一份 HTML/CSS/JS 核心、同一份内嵌字体、同一套动画时长**，原生层不重复实现任何绘制逻辑。
@@ -239,7 +241,7 @@ container.addView(pill)
 - **ios-build**（macOS 15）：用 XcodeGen 生成工程并 `xcodebuild` 针对 iOS Simulator 编译。
 - **android-build**（Ubuntu）：JDK 17 + Gradle 8.7 执行 `gradle -p examples/android assembleDebug`。
 
-说明：本仓库作者环境是 Linux 云主机，本地没有 .NET / Xcode / Android SDK，上述四个原生编译步骤由 GitHub Actions 的对应 runner 完成；请不要把本地 Playwright 通过当作已在本机交叉编译过原生壳。
+说明：本仓库作者环境是 Linux 云主机，本地没有 .NET / Xcode / Android SDK，上述四个原生编译步骤由 GitHub Actions 的对应 runner 完成。最近一次 `main` 运行五个 job 全部通过：[run 50626325849](https://github.com/zbwhdzz/yetai-boli-yaowan-zujian/actions/runs/50626325849)。
 
 ## 工作原理
 
@@ -341,7 +343,7 @@ npm test                          # test_embed.js + test_core.js + test_bridge.j
 ## 验证情况与已知限制
 
 - **已验证（本地 Linux 无头 Chromium）**：`tests/test_embed.js`、`tests/test_core.js`、`tests/test_bridge.js` 全部通过；共享渲染核心与四端内嵌负载逐字节一致；Lite 字体使核心 HTML 从约 1.5 MB 降到 108 KB。
-- **由 CI 验证（非本机）**：四端最小示例与原生壳由 GitHub Actions 对应 runner 编译；若你查看时 Actions 尚未运行或失败，请以对应平台的 `dotnet build` / `swift build` / `xcodebuild` / `gradle` 日志为准。
+- **已由 GitHub Actions 验证（非本机）**：`build-check` 的五个 job 全部通过——Web 核心与 Playwright 测试、Windows `dotnet build`、macOS `swift build`、iOS `xcodebuild`（Simulator 通用目标）、Android `gradle assembleDebug`；证据见 [run 50626325849](https://github.com/zbwhdzz/yetai-boli-yaowan-zujian/actions/runs/50626325849)。
 - **真机性能未验证**：本环境没有低端 Android 真机与 GPU，无法给出可信 FPS；已提供 `renderScale` 降级与 30 Hz 高光缓存作为保险，仍建议在目标设备实测。
 - **WebView 差异**：各平台系统 WebView 内核版本不同，可能带来亚像素级抗锯齿差别；折射、粘连、多标签高亮、动效时长与逻辑一致。
 - **横向滚动**：未包含原版 `CurvedFadeScrollView` 的横向自动滚动；建议 3–6 项。
