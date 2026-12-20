@@ -47,7 +47,7 @@ jobs:
 
   macos-build:
     name: macOS wrapper + demo (swift build)
-    runs-on: macos-13
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Build minimal AppKit example
@@ -55,7 +55,7 @@ jobs:
 
   ios-build:
     name: iOS wrapper + demo (xcodebuild, simulator)
-    runs-on: macos-13
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
