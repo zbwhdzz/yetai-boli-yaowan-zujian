@@ -31,7 +31,7 @@
 | [`dist/LiquidGlassPill-iOS.swift`](dist/LiquidGlassPill-iOS.swift) | iOS | Swift · UIKit · WKWebView | iOS 14+，Xcode 14+，无第三方依赖 |
 | [`dist/LiquidGlassPill-WebPreview.html`](dist/LiquidGlassPill-WebPreview.html) | 浏览器预览 | 原生 HTML/CSS/JS | 双击用浏览器打开，即可看到与四端相同的效果 |
 
-也可以直接下载 [最新 Release 打包](https://github.com/zbwhdzz/LiquidGlassPill/releases/latest) 一次拿走全部文件（zip）。
+也可以直接下载 [最新 Release 打包](https://github.com/zbwhdzz/yetai-boli-yaowan-zujian/releases/latest) 一次拿走全部文件（zip）。
 
 ## 交互
 
