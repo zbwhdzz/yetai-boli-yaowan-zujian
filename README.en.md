@@ -101,6 +101,9 @@ The GitHub Actions workflow builds and tests the Web core, the Windows example (
 ## Known limitations
 
 - Low-end physical Android device FPS has not been measured in this repository's Linux environment; `renderScale` (`1`/`2`, auto 1x on low-memory devices) and 30 Hz highlight caching are provided as safeguards.
+- **WebView cost**: each control hosts a full system WebView, so memory use, cold start and first frame are heavier than a native View. Use it for a single top filter bar or a few instances, not for dense list reuse or as a replacement for core native navigation controls. On Android, the view cleans up (`stopLoading`, remove JS bridge, clear handler callbacks, `destroy()`) in `onDetachedFromWindow` and recreates a fresh WebView on re-attach.
+- **Refraction scope**: the lens samples the control's own Canvas snapshot, not the live native background behind the WebView; perceived glass quality in a real host app depends on the host background and platform WebView compositing.
+- **Interaction hint**: the ~0.36 s long-press is an inherited hidden gesture; add a short "hold and drag to pick" hint for first-time users. Multiple labels highlight under the lens, but releasing commits a single selection.
 - No horizontal auto-scroll like the original `CurvedFadeScrollView`; 3–6 items are recommended.
 - System WebView engines differ slightly in subpixel antialiasing; layout, refraction, gooey adhesion and animation timings remain consistent.
 

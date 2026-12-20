@@ -222,6 +222,8 @@ container.addView(pill)
 
 组件高度固定 78dp，宽度自适应父容器并水平居中。`setItems` 前内部已有一组默认项，进入页面即可显示；之后调用 `setItems` 会替换内容。如果父容器是 `LinearLayout(horizontal)`，请显式给 `LayoutParams(dp(360), dp(78))`。
 
+生命周期：View detach 时自动释放内部 WebView（`stopLoading`、移除 JS bridge、清空主线程 Handler 回调并 `destroy()`）；重新 attach 时会创建全新的 WebView 并恢复当前 `items` / 选中项 / 主题，反复进出页面不会遗留旧实例。
+
 ### 浏览器预览
 
 直接用浏览器打开 `dist/LiquidGlassPill-WebPreview.html`。也支持以透明嵌入模式加载：
@@ -358,6 +360,9 @@ npm test                          # test_embed.js + test_core.js + test_bridge.j
 
 - **已验证（本地 Linux 无头 Chromium）**：`tests/test_embed.js`、`tests/test_core.js`、`tests/test_bridge.js` 全部通过；共享渲染核心与四端内嵌负载逐字节一致；Lite 字体使核心 HTML 从约 1.5 MB 降到 108 KB。
 - **已由 GitHub Actions 验证（非本机）**：`build-check` 的五个 job 全部通过——Web 核心与 Playwright 测试、Windows `dotnet build`、macOS `swift build`、iOS `xcodebuild`（Simulator 通用目标）、Android `gradle assembleDebug`；证据见 [run 50626325849](https://github.com/zbwhdzz/yetai-boli-yaowan-zujian/actions/runs/50626325849)。
+- **WebView 实例开销**：每个组件承载一个完整系统 WebView，内存、冷启动和首帧均高于原生 View；适合页面顶部单个分类条或少量实例，不适合列表大量复用，也不建议替代原生核心导航控件。
+- **玻璃折射范围**：折射镜头采样的是控件自身 Canvas 快照，不会实时采样宿主原生页面的背景内容；放进真实页面后的通透程度会受宿主背景与平台 WebView 合成差异影响。
+- **交互引导**：长按约 0.36 秒是原版隐藏手势，首次使用建议在宿主界面加一句“长按拖动切换”提示；镜头扫过多个分类会同时变蓝，但松手只提交一个。
 - **真机性能未验证**：本环境没有低端 Android 真机与 GPU，无法给出可信 FPS；已提供 `renderScale` 降级与 30 Hz 高光缓存作为保险，仍建议在目标设备实测。
 - **WebView 差异**：各平台系统 WebView 内核版本不同，可能带来亚像素级抗锯齿差别；折射、粘连、多标签高亮、动效时长与逻辑一致。
 - **横向滚动**：未包含原版 `CurvedFadeScrollView` 的横向自动滚动；建议 3–6 项。

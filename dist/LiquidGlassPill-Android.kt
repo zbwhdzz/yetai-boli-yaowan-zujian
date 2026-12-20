@@ -62,7 +62,7 @@ class LiquidGlassPillView @JvmOverloads constructor(
     /** 松手选中某一项时回调（code, label）。在主线程触发。 */
     var onPick: ((code: String, label: String) -> Unit)? = null
 
-    private val webView: WebView
+    private var webView: WebView? = null
     private var items: List<LiquidGlassPillItem> = DEFAULT_ITEMS
     private var selectedCode: String = DEFAULT_ITEMS.first().code
     private var themeMode: String = "light"
@@ -77,9 +77,24 @@ class LiquidGlassPillView @JvmOverloads constructor(
         clipChildren = false
         clipToPadding = false
         minimumHeight = dp(PILL_HEIGHT_DP)
+    }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ensureWebView()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        cleanupWebView()
+    }
+
+    /** 首次 attach 或从窗口移除后再次 attach 时创建全新的 WebView。 */
+    private fun ensureWebView() {
+        if (webView != null) return
         val wv = WebView(context)
         webView = wv
+        pageReady = false
         wv.apply {
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
             setBackgroundColor(Color.TRANSPARENT)
@@ -114,16 +129,34 @@ class LiquidGlassPillView @JvmOverloads constructor(
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
+                    val finished = view ?: return
+                    // 已 detach 并释放的旧 WebView 回调直接忽略
+                    if (finished !== webView) return
                     pageReady = true
-                    wv.evaluateJavascript("window.lgpSetEmbedMode && window.lgpSetEmbedMode();", null)
+                    finished.evaluateJavascript("window.lgpSetEmbedMode && window.lgpSetEmbedMode();", null)
                     pushItems()
                     pushTheme()
                 }
             }
             addJavascriptInterface(Bridge(), "LiquidGlassPillAndroid")
         }
-        addView(webView)
-        webView.loadUrl(pageUrl)
+        addView(wv)
+        wv.loadUrl(pageUrl)
+    }
+
+    /** detach 时彻底释放 WebView，避免页面反复进出遗留实例、JS 桥和主线程回调。 */
+    private fun cleanupWebView() {
+        val wv = webView ?: return
+        webView = null
+        pageReady = false
+        mainHandler.removeCallbacksAndMessages(null)
+        removeView(wv)
+        wv.stopLoading()
+        wv.loadUrl("about:blank")
+        wv.removeJavascriptInterface("LiquidGlassPillAndroid")
+        wv.webChromeClient = null
+        wv.webViewClient = WebViewClient()
+        wv.destroy()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -153,7 +186,7 @@ class LiquidGlassPillView @JvmOverloads constructor(
         if (items.none { it.code == code }) return
         selectedCode = code
         if (pageReady) {
-            webView.evaluateJavascript("window.lgpSetSelected(${JSONObject.quote(code)});", null)
+            webView?.evaluateJavascript("window.lgpSetSelected(${JSONObject.quote(code)});", null)
         }
     }
 
@@ -171,7 +204,7 @@ class LiquidGlassPillView @JvmOverloads constructor(
 
     private fun pushTheme() {
         if (!pageReady) return
-        webView.evaluateJavascript("window.lgpSetTheme && window.lgpSetTheme(${JSONObject.quote(themeMode)});", null)
+        webView?.evaluateJavascript("window.lgpSetTheme && window.lgpSetTheme(${JSONObject.quote(themeMode)});", null)
     }
 
     private fun pushItems() {
@@ -181,7 +214,7 @@ class LiquidGlassPillView @JvmOverloads constructor(
         }
         val js = "window.lgpSetEmbedMode && window.lgpSetEmbedMode();" +
             "window.lgpSetItems($arr, ${JSONObject.quote(selectedCode)});"
-        webView.evaluateJavascript(js, null)
+        webView?.evaluateJavascript(js, null)
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
@@ -190,6 +223,7 @@ class LiquidGlassPillView @JvmOverloads constructor(
         @JavascriptInterface
         fun onPick(code: String) {
             mainHandler.post {
+                if (webView == null) return@post
                 val label = items.firstOrNull { it.code == code }?.label ?: ""
                 selectedCode = code
                 onPick?.invoke(code, label)

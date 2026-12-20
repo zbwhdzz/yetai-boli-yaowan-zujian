@@ -13,7 +13,7 @@ const wrappers = [
   ['LiquidGlassPill-Windows.cs', ['SetTheme(', 'GetTheme()', 'SetVirtualHostNameToFolderMapping', 'lgpSetTheme']],
   ['LiquidGlassPill-macOS.swift', ['setTheme(', 'getTheme()', 'loadFileURL', 'lgpSetTheme']],
   ['LiquidGlassPill-iOS.swift', ['setTheme(', 'getTheme()', 'loadFileURL', 'lgpSetTheme']],
-  ['LiquidGlassPill-Android.kt', ['setTheme(', 'getTheme()', 'shouldInterceptRequest', 'lgpSetTheme']],
+  ['LiquidGlassPill-Android.kt', ['setTheme(', 'getTheme()', 'shouldInterceptRequest', 'lgpSetTheme', 'onAttachedToWindow', 'onDetachedFromWindow', 'cleanupWebView', 'wv.destroy()']],
 ];
 
 for (const [name, needles] of wrappers) {
