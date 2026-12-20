@@ -24,6 +24,10 @@ for (const [name, needles] of wrappers) {
   for (const needle of needles) {
     assert.ok(src.includes(needle), name + ' missing expected feature: ' + needle);
   }
+  if (name === 'LiquidGlassPill-Android.kt') {
+    assert.ok(!src.includes('loadUrl("about:blank")'), 'Android cleanup should stopLoading then destroy without about:blank navigation');
+    assert.ok(src.includes('Bridge(wv)') && src.includes('owner !== webView'), 'Android bridge should bind and verify its owning WebView instance');
+  }
   // Every wrapper embeds the exact same base64 HTML payload as the web preview.
   const chunks = [...src.matchAll(/"([A-Za-z0-9+/=]{1000,})"/g)].map(m => m[1]);
   assert.ok(chunks.length >= 1, name + ': base64 payload chunks not found');

@@ -138,7 +138,7 @@ class LiquidGlassPillView @JvmOverloads constructor(
                     pushTheme()
                 }
             }
-            addJavascriptInterface(Bridge(), "LiquidGlassPillAndroid")
+            addJavascriptInterface(Bridge(wv), "LiquidGlassPillAndroid")
         }
         addView(wv)
         wv.loadUrl(pageUrl)
@@ -150,9 +150,8 @@ class LiquidGlassPillView @JvmOverloads constructor(
         webView = null
         pageReady = false
         mainHandler.removeCallbacksAndMessages(null)
-        removeView(wv)
         wv.stopLoading()
-        wv.loadUrl("about:blank")
+        removeView(wv)
         wv.removeJavascriptInterface("LiquidGlassPillAndroid")
         wv.webChromeClient = null
         wv.webViewClient = WebViewClient()
@@ -219,11 +218,12 @@ class LiquidGlassPillView @JvmOverloads constructor(
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
-    inner class Bridge {
+    inner class Bridge(private val owner: WebView) {
         @JavascriptInterface
         fun onPick(code: String) {
             mainHandler.post {
-                if (webView == null) return@post
+                // 只接受当前挂载且仍是同一个 WebView 实例的回调；detach 或重建后旧回调直接丢弃
+                if (owner !== webView) return@post
                 val label = items.firstOrNull { it.code == code }?.label ?: ""
                 selectedCode = code
                 onPick?.invoke(code, label)
