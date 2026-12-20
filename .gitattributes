@@ -1,0 +1,12 @@
+# GitHub Linguist language accounting.
+# The reference Java file is kept for side-by-side comparison only, not as the repo's main language.
+src/reference/** linguist-vendored=true
+
+# dist/ single-file wrappers are real product code (not minified/generated blobs).
+dist/** linguist-generated=false linguist-detectable=true
+
+# .tpl templates are platform source code, not Smarty templates.
+src/wrappers/windows.cs.tpl linguist-language=C#
+src/wrappers/android.kt.tpl linguist-language=Kotlin
+src/wrappers/ios.swift.tpl linguist-language=Swift
+src/wrappers/macos.swift.tpl linguist-language=Swift

@@ -1,10 +1,18 @@
-# LiquidGlassPill · 跨平台液态玻璃药丸组件
+# LiquidGlassPill · 跨平台液态玻璃胶囊 / 药丸组件
 
 [![build-check](https://github.com/zbwhdzz/yetai-boli-yaowan-zujian/actions/workflows/ci.yml/badge.svg)](https://github.com/zbwhdzz/yetai-boli-yaowan-zujian/actions/workflows/ci.yml)
 
-一套“**同一渲染核心 + 四端原生单文件壳**”的跨平台分类胶囊组件，支持 Windows、macOS、Android、iOS 与纯浏览器预览。
+**简体中文** | [English](README.en.md)
+
+一套“**同一渲染核心 + 四端原生单文件壳**”的跨平台**液态玻璃胶囊 / 药丸形分段控件**（Liquid Glass pill / capsule segmented control），支持 Windows、macOS、Android、iOS 与纯浏览器预览。
 
 还原自 Android 项目 **SysTrace-GlassUI / LiquidGlassDock.java** 的液态玻璃效果：选中双层小药丸、长按 360ms 张开的圆角胶囊折射镜头、镜内多分类同时变蓝、胶囊与镜头之间的液态粘连（gooey）、高光与流动光带。四个平台跑的是**同一份 HTML/CSS/JS 核心、同一份内嵌字体、同一套动画时长**，原生层不重复实现任何绘制逻辑。
+
+> 关于命名：“液态玻璃 / Liquid Glass”描述的是折射、粘连、高光这套材质效果；“药丸 / 胶囊 / pill / capsule”描述的是控件外形——两者结合才是完整定位：**液态玻璃风格的胶囊 / 药丸分段控件**，也可搜索 `Liquid Glass Capsule`、`Liquid Glass Pill`、`segmented control`、`pill tab bar`。
+
+## English overview
+
+**LiquidGlassPill** is a cross-platform **Liquid Glass pill / capsule segmented control** for Windows (C# WinForms + WebView2), macOS (AppKit + WKWebView), iOS (UIKit + WKWebView), Android (Kotlin WebView) and plain Web. It features a long-press refractive glass lens, gooey metaball adhesion, light/dark/auto themes, keyboard accessibility, and one shared Canvas rendering core. Read the full English documentation in [README.en.md](README.en.md).
 
 ## 海报
 
